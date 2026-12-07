@@ -1,1 +1,0 @@
-"""EcoTrack backend config package."""

@@ -1,1 +1,0 @@
-"""EcoTrack backend routes package."""
