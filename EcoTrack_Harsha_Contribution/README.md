@@ -95,3 +95,180 @@ npm run build
 - **hariompup17:** Firebase & External Data Services (Task 3.2), Groq AI Eco Recommendations (Task 3.3)
 - **sharaarjumand:** Application Layout & Navigation (Task 4.1), Dashboard & Visualizations (Task 4.2), Frontend-Backend Integration (Task 4.3)
 - **syednumannuman2:** Full-Stack Integration (Task 5.1), Testing & Quality Validation (Task 5.2), Deployment & Demonstration (Task 5.3)
+
+**My Contributions**
+# EcoTrack – Harsha's Contribution
+
+**Project:** EcoTrack: AI-Powered Personal Carbon Footprint Monitoring and Sustainability Recommendation System
+
+**Assigned Tasks:**
+- Task 1.1 – Analyse Project Requirements and Define Application Scope
+- Task 1.2 – Design System Architecture and Data Flow
+
+## 1. Project Overview
+
+EcoTrack is an AI-powered web application designed to help individuals monitor and reduce their personal carbon footprint.
+
+The application tracks carbon emissions generated through:
+- Transportation
+- Food Consumption
+- Household Energy
+
+It also provides carbon budget management, sustainability recommendations, historical analytics, and achievement badges.
+
+## 2. My Assigned Responsibilities
+
+### Task 1.1: Analyse Project Requirements and Define Application Scope
+
+**1.1.1 Identify Functional Requirements**
+
+Identified the core functional requirements of EcoTrack, including:
+- User registration and authentication.
+- User profile management.
+- Daily carbon activity tracking.
+- Carbon footprint calculation.
+- Carbon budget management.
+- Sustainability achievement badges.
+- AI-powered sustainability recommendations.
+- Historical carbon analytics and dashboard.
+
+**1.1.2 Identify Non-Functional Requirements**
+
+Identified the quality requirements of the application:
+- Security and user data protection.
+- Reliability and error handling.
+- Responsive user interface.
+- Maintainability and modular architecture.
+- Performance and usability.
+- Graceful handling of external API failures.
+
+**1.1.3 Select Technology Stack**
+
+The technology stack reflected in the completed project:
+
+| Component | Technology |
+|---|---|
+| Frontend | React, TypeScript |
+| Build Tool | Vite |
+| Styling | Tailwind CSS |
+| Backend | Python, Flask |
+| API | REST API |
+| Database | Firebase Firestore |
+| AI Integration | Groq LLM |
+| Charts | Recharts |
+| External API | Carbon Interface API |
+
+### Task 1.2: Design System Architecture and Data Flow
+
+**1.2.1 Design Application Architecture**
+
+Defined the high-level architecture connecting the frontend, Flask backend, database services, carbon calculation engine, and AI recommendation service.
+
+The application follows a modular architecture that separates:
+- Frontend presentation.
+- Backend API routes.
+- Business logic and services.
+- Database operations.
+- AI integration.
+
+**1.2.2 Define Database Structure and API Requirements**
+
+Reviewed the database structure and API requirements needed for communication between application components.
+
+The database design uses Firebase Firestore collections for:
+- Users
+- Activities
+- Budgets
+- Achievements
+- Recommendations
+
+The API documentation covers authentication, activity tracking, carbon calculations, budgets, achievements, recommendations, and analytics.
+
+**1.2.3 Define AI Integration Workflow**
+
+Defined the AI recommendation workflow using Groq LLM.
+
+The workflow uses relevant user activity information, carbon emission summaries, and budget information to generate personalized sustainability recommendations.
+
+## 3. Project Architecture
+
+The major application components are:
+
+1. React frontend – User interaction and visualization.
+2. Flask backend – Application logic and REST API handling.
+3. Firebase Firestore – Data persistence.
+4. Carbon calculation service – Carbon emission calculations.
+5. Groq AI service – Personalized sustainability recommendations.
+6. Carbon Interface API – Optional external emission verification.
+
+## 4. Repository Structure
+
+```text
+EcoTrack_Harsha_Contribution/
+│
+├── README.md
+│
+├── docs/
+│   ├── requirements.md
+│   ├── architecture.md
+│   ├── database-design.md
+│   └── api-documentation.md
+│
+├── backend/
+│   ├── app.py
+│   ├── requirements.txt
+│   ├── .env.example
+│   └── app/
+│       ├── config/
+│       ├── models/
+│       ├── routes/
+│       ├── services/
+│       └── utils/
+│
+└── frontend/
+    ├── package.json
+    └── src/
+        └── services/
+```
+
+## 5. Dependencies
+
+Backend dependencies are listed in:
+
+`backend/requirements.txt`
+
+Frontend dependencies are listed in:
+
+`frontend/package.json`
+
+Refer to these files for the exact dependency versions.
+
+## 6. Contribution Mapping
+
+| Task | Main Documentation |
+|---|---|
+| 1.1.1 Functional Requirements | docs/requirements.md |
+| 1.1.2 Non-Functional Requirements | docs/requirements.md |
+| 1.1.3 Technology Stack | docs/requirements.md |
+| 1.2.1 Application Architecture | docs/architecture.md |
+| 1.2.2 Database and API Requirements | docs/database-design.md and docs/api-documentation.md |
+| 1.2.3 AI Integration Workflow | docs/architecture.md |
+
+## 7. Security Considerations
+
+- API keys and credentials must be stored in environment variables.
+- Never upload `.env` files or Firebase service-account credentials to GitHub.
+- User information must be protected through authentication and database security rules.
+
+## 8. Note on Team Attribution
+
+This contribution package organizes relevant project documentation and implementation files from the completed team project.
+
+Some supporting implementation files and documents were created or assigned to other team members. Their original authorship should be preserved when publishing this repository.
+
+## 9. Conclusion
+
+Through Tasks 1.1 and 1.2, the requirements, application scope, technology stack, system architecture, database/API needs, and AI integration workflow of EcoTrack are documented and organized.
+
+These deliverables establish the technical foundation for the development and integration of the EcoTrack application.
+
