@@ -1,8 +1,10 @@
+
 """Groq AI Personalized Sustainability Recommendation Service."""
 
 import json
 import logging
 from typing import Dict, Any, List
+
 from groq import Groq
 
 from app.config.settings import get_settings
@@ -19,17 +21,34 @@ def _compute_deterministic_saving(
 ) -> str | None:
     """Use the deterministic carbon calculation engine to quantify an action swap."""
     try:
-        before = calculate_emissions(category, from_type, quantity, unit)["co2e_kg"]
-        after = calculate_emissions(category, to_type, quantity, unit)["co2e_kg"]
+        before = calculate_emissions(
+            category, from_type, quantity, unit
+        )["co2e_kg"]
+
+        after = calculate_emissions(
+            category, to_type, quantity, unit
+        )["co2e_kg"]
+
         diff = round(before - after, 2)
+
         if diff > 0:
-            return f"Replacing {quantity} {unit} of {from_type.replace('_', ' ')} with {to_type.replace('_', ' ')} saves ~{diff} kg CO2e."
+            return (
+                f"Replacing {quantity} {unit} of "
+                f"{from_type.replace('_', ' ')} with "
+                f"{to_type.replace('_', ' ')} saves ~{diff} kg CO2e."
+            )
+
     except Exception:
-        return None
+        logger.exception("Could not calculate deterministic savings.")
+
     return None
 
 
-def _build_user_context(store: DataStoreService, user_id: str) -> Dict[str, Any]:
+def _build_user_context(
+    store: DataStoreService, user_id: str
+) -> Dict[str, Any]:
+    """Build personalized context from the user's actual EcoTrack data."""
+
     activities = store.list_activities(user_id)
     analytics = compute_analytics_summary(store, user_id, days=30)
     budgets = get_all_budget_progress(store, user_id)
@@ -47,22 +66,31 @@ def _build_user_context(store: DataStoreService, user_id: str) -> Dict[str, Any]
         for a in activities[:20]
     ]
 
-    # Deterministic benchmark savings from user's top categories
+    # Deterministic benchmark savings from the user's top categories.
     deterministic_benchmarks: List[str] = []
+
     if analytics["category_totals"]["transportation"] > 0:
-        s = _compute_deterministic_saving("transportation", "car_petrol", "metro", 10, "km")
-        if s:
-            deterministic_benchmarks.append(s)
+        saving = _compute_deterministic_saving(
+            "transportation", "car_petrol", "metro", 10, "km"
+        )
+        if saving:
+            deterministic_benchmarks.append(saving)
+
     if analytics["category_totals"]["food"] > 0:
-        s = _compute_deterministic_saving("food", "non_veg_poultry", "vegetarian_meal", 2, "serving")
-        if s:
-            deterministic_benchmarks.append(s)
+        saving = _compute_deterministic_saving(
+            "food", "non_veg_poultry", "vegetarian_meal", 2, "serving"
+        )
+        if saving:
+            deterministic_benchmarks.append(saving)
+
     if analytics["category_totals"]["energy"] > 0:
-        s = _compute_deterministic_saving("energy", "electricity", "electricity", 2, "kwh")
-        # Direct 2 kWh reduction calculation
-        saved_kwh = calculate_emissions("energy", "electricity", 2, "kwh")["co2e_kg"]
+        saved_kwh = calculate_emissions(
+            "energy", "electricity", 2, "kwh"
+        )["co2e_kg"]
+
         deterministic_benchmarks.append(
-            f"Saving 2 kWh of grid electricity per day avoids {round(saved_kwh, 2)} kg CO2e/day (CEA India factor)."
+            f"Saving 2 kWh of grid electricity per day avoids "
+            f"{round(saved_kwh, 2)} kg CO2e/day (CEA India factor)."
         )
 
     return {
@@ -72,21 +100,24 @@ def _build_user_context(store: DataStoreService, user_id: str) -> Dict[str, Any]
         "monthly_emissions_kg": analytics["monthly_emissions_kg"],
         "category_totals": analytics["category_totals"],
         "budgets": {
-            p: {
-                "configured": b["configured"],
-                "total_budget_kg": b["total_budget_kg"],
-                "actual_emissions_kg": b["actual_emissions_kg"],
-                "status": b["status"],
+            period: {
+                "configured": budget["configured"],
+                "total_budget_kg": budget["total_budget_kg"],
+                "actual_emissions_kg": budget["actual_emissions_kg"],
+                "status": budget["status"],
             }
-            for p, b in budgets.items()
+            for period, budget in budgets.items()
         },
         "recent_activities": recent_activities,
         "deterministic_benchmarks": deterministic_benchmarks,
     }
 
 
-def generate_ai_recommendations(store: DataStoreService, user_id: str) -> Dict[str, Any]:
+def generate_ai_recommendations(
+    store: DataStoreService, user_id: str
+) -> Dict[str, Any]:
     """Generate personalized sustainability recommendations using Groq LLM."""
+
     settings = get_settings()
     context = _build_user_context(store, user_id)
 
@@ -96,21 +127,35 @@ def generate_ai_recommendations(store: DataStoreService, user_id: str) -> Dict[s
             "status": "not_configured",
             "message": (
                 "GROQ_API_KEY is not configured in the backend environment. "
-                "Add your Groq API key to backend/.env to enable live AI recommendations."
+                "Add your Groq API key to backend/.env to enable "
+                "live AI recommendations."
             ),
             "recommendations": [],
             "context_summary": context["category_totals"],
         }
 
     system_prompt = (
-        "You are EcoTrack's sustainability advisor. Analyze the user's ACTUAL carbon footprint data "
-        "and return strictly valid JSON (no markdown fences) with a top-level key 'recommendations' "
-        "containing 4 to 5 personalized objects. Each object MUST have keys: "
-        "'title', 'description', 'category' (one of: transportation, food, energy, budget, habit), "
-        "'priority' (High, Medium, Low), 'reason', 'suggested_action', and 'potential_impact'. "
-        "Rules: Base advice strictly on the provided user data; identify their highest emission category; "
-        "do NOT invent activities they did not log; do NOT fabricate exact kg savings unless referencing "
-        "the provided deterministic_benchmarks."
+        "You are EcoTrack's personalized sustainability advisor. "
+        "Analyze the user's ACTUAL carbon footprint data and generate "
+        "exactly 4 concise, useful and personalized recommendations. "
+        "Return strictly valid JSON without markdown fences. "
+        "The JSON must contain one top-level key named 'recommendations', "
+        "whose value is an array of exactly 4 objects. "
+        "Every object MUST contain these seven keys: "
+        "'title', 'description', 'category', 'priority', 'reason', "
+        "'suggested_action', and 'potential_impact'. "
+        "The category must be exactly one of: transportation, food, "
+        "energy, budget, habit. "
+        "The priority must be exactly one of: High, Medium, Low. "
+        "Keep titles short. Keep descriptions, reasons, actions and "
+        "potential impacts concise, preferably one sentence each. "
+        "Rules: Base advice strictly on the provided user data. "
+        "Consider the user's highest-emission category and configured "
+        "budgets. Do not invent activities the user did not log. "
+        "Do not fabricate exact CO2e savings. Only state exact savings "
+        "when supported by the provided deterministic_benchmarks. "
+        "Do not include additional keys or explanatory text outside "
+        "the JSON object. Ensure all four objects are complete."
     )
 
     user_prompt = json.dumps(context, indent=2)
@@ -120,22 +165,119 @@ def generate_ai_recommendations(store: DataStoreService, user_id: str) -> Dict[s
             api_key=settings.groq_api_key.strip(),
             timeout=settings.groq_timeout_seconds,
         )
+
         completion = client.chat.completions.create(
             model=settings.groq_model,
             messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
+                {
+                    "role": "system",
+                    "content": system_prompt,
+                },
+                {
+                    "role": "user",
+                    "content": user_prompt,
+                },
             ],
-            temperature=0.4,
-            max_tokens=1200,
+            temperature=0.2,
+            max_completion_tokens=4096,
+            reasoning_effort="low",
             response_format={"type": "json_object"},
         )
-        raw_content = completion.choices[0].message.content or "{}"
-        parsed = json.loads(raw_content)
-        recs = parsed.get("recommendations", [])
-        if not isinstance(recs, list) or not recs:
-            raise ValueError("Groq response did not contain a valid recommendations list.")
 
+        raw_content = completion.choices[0].message.content or ""
+
+        if not raw_content.strip():
+            raise ValueError(
+                "Groq returned an empty recommendation response."
+            )
+
+        parsed = json.loads(raw_content)
+
+        if not isinstance(parsed, dict):
+            raise ValueError(
+                "Groq response must be a JSON object."
+            )
+
+        recs = parsed.get("recommendations", [])
+
+        if not isinstance(recs, list) or len(recs) != 4:
+            raise ValueError(
+                "Groq response must contain exactly 4 recommendations."
+            )
+
+        required_fields = {
+            "title",
+            "description",
+            "category",
+            "priority",
+            "reason",
+            "suggested_action",
+            "potential_impact",
+        }
+
+        allowed_categories = {
+            "transportation",
+            "food",
+            "energy",
+            "budget",
+            "habit",
+        }
+
+        allowed_priorities = {
+            "High",
+            "Medium",
+            "Low",
+        }
+
+        for index, recommendation in enumerate(recs, start=1):
+
+            if not isinstance(recommendation, dict):
+                raise ValueError(
+                    f"Recommendation {index} is not a JSON object."
+                )
+
+            missing_fields = required_fields - recommendation.keys()
+
+            if missing_fields:
+                raise ValueError(
+                    f"Recommendation {index} is missing fields: "
+                    f"{sorted(missing_fields)}"
+                )
+
+            if recommendation["category"] not in allowed_categories:
+                raise ValueError(
+                    f"Recommendation {index} has an invalid category."
+                )
+
+            if recommendation["priority"] not in allowed_priorities:
+                raise ValueError(
+                    f"Recommendation {index} has an invalid priority."
+                )
+
+            for field in required_fields:
+                if not isinstance(recommendation[field], str) or not recommendation[field].strip():
+                    raise ValueError(
+                        f"Recommendation {index} has an empty or invalid "
+                        f"'{field}' field."
+                    )
+        # Prevent unsupported numerical carbon-saving claims.
+        allowed_benchmarks = set(
+            context.get("deterministic_benchmarks", [])
+        )
+
+        for recommendation in recs:
+            impact = recommendation["potential_impact"].strip()
+
+            # Numerical impact claims must exactly match a verified benchmark.
+            if any(character.isdigit() for character in impact):
+                if impact not in allowed_benchmarks:
+                    recommendation["potential_impact"] = (
+                        "Can help reduce your carbon footprint. "
+                        "Actual savings depend on your usage and "
+                        "applicable emission factors."
+                    )
+
+        # Save only after the complete response has been validated.
         saved_batch = store.save_recommendations_batch(
             user_id=user_id,
             recommendations=recs,
@@ -145,6 +287,14 @@ def generate_ai_recommendations(store: DataStoreService, user_id: str) -> Dict[s
                 "total_emissions_kg": context["total_emissions_kg"],
             },
         )
+
+        logger.info(
+            "Successfully generated and saved %s AI recommendations "
+            "for user %s.",
+            len(recs),
+            user_id,
+        )
+
         return {
             "ai_connected": True,
             "status": "generated",
@@ -153,8 +303,12 @@ def generate_ai_recommendations(store: DataStoreService, user_id: str) -> Dict[s
             "recommendations": recs,
             "created_at": saved_batch["created_at"],
         }
+
     except Exception as exc:
-        logger.error("Groq recommendation generation failed: %s", exc)
+        logger.exception(
+            "Groq recommendation generation failed."
+        )
+
         return {
             "ai_connected": True,
             "status": "error",
