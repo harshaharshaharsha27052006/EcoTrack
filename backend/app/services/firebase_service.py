@@ -58,7 +58,11 @@ class DataStoreService:
             "ecotrack_store.json",
         )
         self.local_store = LocalJsonStore(local_store_path or default_path)
-        self._init_firebase()
+        if local_store_path is not None:
+            self.mode = "local_fallback"
+            logger.info("Using isolated local JSON store for this application instance.")
+        else:
+            self._init_firebase()
 
     def _init_firebase(self) -> None:
         cred_path = self.settings.firebase_credentials_path.strip()
