@@ -2,6 +2,7 @@
 
 EcoTrack is a full-stack web application that helps individuals monitor their carbon footprint across transportation, food consumption, and household energy. It provides carbon emission calculations, personal carbon budgets, achievement badges, historical analytics, and AI-powered sustainability recommendations.
 
+Project URL: https://ecotrack-6312.ai.studio/
 ## Key Features
 
 - Daily activity logging for transportation, food, and household energy.
